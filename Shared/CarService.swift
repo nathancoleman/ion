@@ -71,8 +71,12 @@ final class CarService {
     func refreshStatus(cached: Bool) async throws -> CarSnapshot {
         guard var snapshot = SnapshotStore.load() else { return try await loadVehicle() }
         let vehicle = snapshot.vehicle
-        let status = try await withSession { client, token in
+        var status = try await withSession { client, token in
             try await client.fetchVehicleStatus(for: vehicle, authToken: token, cached: cached)
+        }
+        if let locatedAt = snapshot.locatedAt, let located = snapshot.status?.location,
+           (status.syncDate ?? .distantPast) < locatedAt {
+            status.location = located
         }
         snapshot.status = status
         snapshot.fetchedAt = Date()
@@ -106,6 +110,36 @@ final class CarService {
         try await withSession { _, token in
             try await SignalCommands.send(kind, vehicle: vehicle, token: token, credentials: credentials)
         }
+    }
+
+    /// Asks the car where it is right now and saves it into the snapshot.
+    @discardableResult
+    func locate() async throws -> CarSnapshot? {
+        guard let vehicle = SnapshotStore.load()?.vehicle, let credentials = CredentialStore.loadCredentials() else {
+            throw APIError(message: "Open Ion once to load your car", apiName: "Ion")
+        }
+        let location: VehicleStatus.Location
+        if credentials.isDemo {
+            try await Task.sleep(for: .seconds(2))
+            location = SnapshotStore.load()?.status?.location ?? .init(latitude: 37.3349, longitude: -122.0090)
+        } else {
+            location = try await withSession { _, token in
+                try await SignalCommands.findMyCar(vehicle: vehicle, token: token, credentials: credentials)
+            }
+        }
+        SnapshotStore.update { $0.status?.location = location; $0.locatedAt = Date() }
+        reloadWidgets()
+        return SnapshotStore.load()
+    }
+
+    /// Recent drives with their energy breakdown (Hyundai keeps a few weeks).
+    func trips() async throws -> [EVTripSummary] {
+        if CredentialStore.loadCredentials()?.isDemo == true { return DemoTrips.make() }
+        guard let vehicle = SnapshotStore.load()?.vehicle else { return [] }
+        let trips = try await withSession { client, token in
+            try await client.fetchEVTripSummary(for: vehicle, authToken: token)
+        }
+        return (trips ?? []).sorted { $0.startDate > $1.startDate }
     }
 
     /// Pulls Hyundai's billed charging sessions for the last year into history.

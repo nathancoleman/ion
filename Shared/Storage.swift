@@ -95,6 +95,9 @@ struct CarSnapshot: Codable, Sendable {
     var status: VehicleStatus?
     var appearance: CarAppearance
     var fetchedAt: Date
+    /// When Find My Car last updated `status.location`. Hyundai's cached
+    /// status can carry an older fix, so a newer located fix wins.
+    var locatedAt: Date?
 }
 
 enum SnapshotStore {
