@@ -299,6 +299,10 @@ struct DashboardView: View {
                 NavigationLink { ChargingHistoryView() } label: {
                     RowLabel(icon: "chart.bar.fill", title: "Charging History", detail: historyDetail)
                 }
+                NavigationLink { TripsView() } label: {
+                    RowLabel(icon: "point.topleft.down.to.point.bottomright.curvepath.fill", title: "Trips",
+                             detail: "Recent drives and efficiency")
+                }
             }
             .buttonStyle(.plain)
 
@@ -314,10 +318,32 @@ struct DashboardView: View {
             }
             .buttonStyle(.plain)
 
-            if let location = store.status?.location, location.hasCoordinates {
-                VStack(spacing: 8) {
+            VStack(spacing: 8) {
+                HStack {
                     SectionHeader(title: "Location")
+                    Button {
+                        Task { await store.locate() }
+                    } label: {
+                        if store.isLocating {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Label("Find car", systemImage: "location.fill")
+                                .font(.caption.weight(.semibold))
+                                .fixedSize()
+                        }
+                    }
+                    .foregroundStyle(Theme.accent)
+                    .disabled(store.isLocating)
+                    .accessibilityLabel("Ask the car for its current location")
+                }
+                if let location = store.status?.location, location.hasCoordinates {
                     LocationCard(location: location, paint: store.appearance.paint)
+                        .id("\(location.latitude),\(location.longitude)")
+                } else {
+                    Text("No location yet. Tap Find car to ask the car where it is.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .surface()
                 }
             }
         }

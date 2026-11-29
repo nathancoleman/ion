@@ -33,7 +33,7 @@ struct ClimateSheet: View {
                 } header: {
                     Text("Comfort")
                 } footer: {
-                    Text("Tap a seat to cycle heat high, medium, low, off, like the buttons in the car.")
+                    Text("Tap a seat to cycle heat high, medium, low, off, like the buttons in the car. Rear seats heat only.")
                 }
 
                 Section {
@@ -184,7 +184,7 @@ struct ChargingSheet: View {
 // MARK: - Car-style comfort buttons
 
 /// Seat, steering wheel and defrost controls laid out like the IONIQ 5's
-/// climate panel: driver on the left, passenger on the right.
+/// climate panel: driver on the left, passenger on the right, rear seats below.
 struct ComfortPanel: View {
     @Binding var options: ClimateOptions
 
@@ -202,6 +202,10 @@ struct ComfortPanel: View {
                              level: $options.frontRightSeat, cooling: $options.frontRightVentilationEnabled)
             }
             HStack(spacing: 10) {
+                RearSeatButton(side: "Rear left", leftSide: true, level: $options.rearLeftSeat)
+                RearSeatButton(side: "Rear right", leftSide: false, level: $options.rearRightSeat)
+            }
+            HStack(spacing: 10) {
                 CarButton(systemImage: "windshield.front.and.heat.waves", caption: "Front defrost",
                           bars: 1, lit: options.defrost ? 1 : 0, color: .orange) { options.defrost.toggle() }
                 CarButton(systemImage: "windshield.rear.and.heat.waves", caption: "Rear defrost",
@@ -210,7 +214,24 @@ struct ComfortPanel: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: [options.frontLeftSeat, options.frontRightSeat, options.steeringWheel])
+        .sensoryFeedback(.selection, trigger: [options.frontLeftSeat, options.frontRightSeat, options.steeringWheel,
+                                               options.rearLeftSeat, options.rearRightSeat])
+    }
+}
+
+/// Rear seats are heat-only on the IONIQ 5: high, medium, low, off.
+struct RearSeatButton: View {
+    let side: String
+    let leftSide: Bool
+    @Binding var level: Int
+
+    var body: some View {
+        CarButton(
+            systemImage: leftSide ? "carseat.left.fill" : "carseat.right.fill",
+            badge: "heat.waves",
+            caption: "\(side) heat",
+            bars: 3, lit: level, color: .orange
+        ) { level = level == 0 ? 3 : level - 1 }
     }
 }
 
@@ -260,18 +281,19 @@ struct CarButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                ZStack(alignment: .bottomTrailing) {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 22, weight: .medium))
-                        .foregroundStyle(lit > 0 ? color : Color.primary.opacity(0.85))
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                    if let badge {
-                        Image(systemName: badge)
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(lit > 0 ? color : .secondary)
-                            .offset(x: -2, y: 2)
+                // Badge hugs the icon so it sits right on narrow and wide buttons alike.
+                Image(systemName: systemImage)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(lit > 0 ? color : Color.primary.opacity(0.85))
+                    .overlay(alignment: .bottomTrailing) {
+                        if let badge {
+                            Image(systemName: badge)
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(lit > 0 ? color : .secondary)
+                                .offset(x: 9, y: 2)
+                        }
                     }
-                }
+                    .frame(maxWidth: .infinity, minHeight: 34)
                 HStack(spacing: 3) {
                     ForEach(0..<bars, id: \.self) { index in
                         Capsule()

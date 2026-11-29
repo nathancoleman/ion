@@ -125,6 +125,15 @@ final class CarStore {
         do { snapshot = try await service.refreshStatus(cached: false) } catch { report(error) }
     }
 
+    private(set) var isLocating = false
+
+    /// Find My Car: asks the car for a fresh GPS fix.
+    func locate() async {
+        isLocating = true
+        defer { isLocating = false }
+        do { if let located = try await service.locate() { snapshot = located } } catch { report(error) }
+    }
+
     func setPaint(_ paint: PaintColor) {
         service.updateAppearance {
             $0.paintID = paint.id

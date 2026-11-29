@@ -17,6 +17,8 @@ struct IonApp: App {
                     NavigationStack { ChargingHistoryView() }
                 } else if args.contains("-previewCharging") {
                     ChargingSheet().task { await store.onAppear() }
+                } else if args.contains("-previewTrips") {
+                    NavigationStack { TripsView(demo: true) }
                 } else if args.contains("-previewClimate") {
                     ClimateSheet()
                 } else if store.isSignedIn && !args.contains("-previewLogin") {
