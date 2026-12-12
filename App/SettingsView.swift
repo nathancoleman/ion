@@ -117,7 +117,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Theme")
                 } footer: {
-                    Text("Every theme follows your light/dark setting. In dark mode Sketch is chalk on slate and Pastel sits on a dusk wash.")
+                    Text("Every theme follows your light/dark setting. In dark mode Sketch is chalk on slate and Illustrated's landscape turns to night.")
                 }
 
                 Section {
@@ -167,7 +167,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("Car artwork is made from studio photos of the IONIQ 5 you provided, recolored to your paint and illustrated for the Sketch and Pastel themes. For personal use.")
+                    Text("Car artwork is made from studio photos of the IONIQ 5 you provided, recolored to your paint and illustrated for the Sketch and Illustrated themes. For personal use.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {

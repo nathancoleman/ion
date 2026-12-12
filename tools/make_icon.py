@@ -31,12 +31,8 @@ center = np.array(colorsys.hsv_to_rgb(_h, min(1, _s * 1.9), _val), np.float32) *
 edge = np.array([0x01, 0x00, 0x02] if dark else [0x03, 0x01, 0x06], np.float32)
 t = dist ** 1.25
 bg = center * (1 - t) + edge * t
-paper = "--paper" in sys.argv or "--pastel" in sys.argv  # light themes: no glow, soft drop shadow
-pastel = "--pastel" in sys.argv
-if pastel:
-    bg = (np.array([255, 222, 208], np.float32) * (1 - t) + np.array([214, 210, 255], np.float32) * t)
-    bg += np.exp(-(((xx - 0.2) / 0.4) ** 2 + ((yy - 0.9) / 0.35) ** 2))[..., None] * np.array([-30, 10, -5], np.float32)
-elif paper:
+paper = "--paper" in sys.argv  # light theme: no glow, soft drop shadow
+if paper:
     bg = np.array([0xF7, 0xF4, 0xEC], np.float32) * (1 - t * 0.6) + np.array([0xE4, 0xDE, 0xD0], np.float32) * (t * 0.6)
 img = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
@@ -55,7 +51,7 @@ for gy in range(0, N, pitch):
         if a > 0.01:
             x0, y0 = gx + (pitch - size) / 2, gy + (pitch - size) / 2
             draw.rounded_rectangle([x0, y0, x0 + size, y0 + size], radius=3 * K,
-                                   fill=((255, 255, 255, int(255 * a * 2.2)) if pastel else (70, 74, 82, int(255 * a * 1.6)) if paper else (*mix(accent, (255, 255, 255), 0.45), int(255 * a))))
+                                   fill=((70, 74, 82, int(255 * a * 1.6)) if paper else (*mix(accent, (255, 255, 255), 0.45), int(255 * a))))
 img.alpha_composite(field)
 
 # Four square pixels in a row.
@@ -88,13 +84,8 @@ for i in range(4):
     x0, x1 = int(cx - r), int(cx + r)
     y0, y1 = int(cy - r), int(cy + r)
     ly = np.linspace(0, 1, y1 - y0)[:, None]
-    pastels = [(255, 186, 160), (196, 180, 255), (160, 226, 200), (160, 206, 255)]
-    if pastel:
-        base = np.array(pastels[i], np.float32)
-        col = np.array(mix(pastels[i], (255, 255, 255), 0.45)) * (1 - ly) + base * ly
-    else:
-        col = (np.array([86, 90, 98]) * (1 - ly) + np.array([38, 40, 46]) * ly) if paper else \
-            np.array(mix(accent, (255, 255, 255), 0.62)) * (1 - ly) + acc * ly
+    col = (np.array([86, 90, 98]) * (1 - ly) + np.array([38, 40, 46]) * ly) if paper else \
+        np.array(mix(accent, (255, 255, 255), 0.62)) * (1 - ly) + acc * ly
     shade[y0:y1, x0:x1, :3] = np.repeat(col[:, None, :], x1 - x0, axis=1).reshape(y1 - y0, x1 - x0, 3)
 shade[..., 3] = np.array(dots.getchannel("A"), np.float32)
 img.alpha_composite(Image.fromarray(shade.astype(np.uint8), "RGBA"))

@@ -19,7 +19,7 @@ struct CarView: View {
 
     enum Angle: String, CaseIterable { case front, side, rear }
 
-    /// Illustrated art style when the app uses one ("sketch", "pastel");
+    /// Illustrated art style when the app uses one ("sketch", "illustrated");
     /// set by the app's theme, widgets leave it nil and show the photo.
     var art: String? = CarView.artTheme
     nonisolated(unsafe) static var artTheme: String?
@@ -30,12 +30,12 @@ struct CarView: View {
         Self.imageName(view: view, paint: paint, art: art, dark: colorScheme == .dark)
     }
 
-    /// Sketch is one drawing (chalk-on-slate in dark mode); Pastel is painted
+    /// Sketch is one drawing (chalk-on-slate in dark mode); Illustrated is drawn
     /// in the car's own color; the photo is recolored per paint.
     static func imageName(view: Angle, paint: PaintColor, art: String?, dark: Bool) -> String {
         let prefix = switch view { case .front: "car"; case .side: "car-side"; case .rear: "car-rear" }
         switch art {
-        case "pastel": return "\(prefix)-pastel-\(paint.id)"
+        case "illustrated": return "\(prefix)-illustrated-\(paint.id)"
         case "sketch": return "\(prefix)-sketch\(dark ? "-dark" : "")"
         case let art?: return "\(prefix)-\(art)"
         case nil: return "\(prefix)-\(paint.id)"

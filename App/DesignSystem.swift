@@ -4,11 +4,11 @@ import UIKit
 
 /// The three looks. Each follows the system light/dark setting.
 enum AccentOption: String, CaseIterable, Identifiable {
-    case violet, sketch, pastel
+    case violet, sketch, illustrated
     var id: String { rawValue }
 
     /// Illustrated car art for this theme (nil = the photo, recolored to the paint).
-    var artStyle: String? { self == .sketch || self == .pastel ? rawValue : nil }
+    var artStyle: String? { self == .sketch || self == .illustrated ? rawValue : nil }
     var name: String { self == .violet ? "Ion" : rawValue.capitalized }
 
     /// Swatch shown in Settings.
@@ -17,8 +17,9 @@ enum AccentOption: String, CaseIterable, Identifiable {
         case .violet: AppearanceSettings.shared.ionColor.color
         case .sketch: Theme.dynamic(light: UIColor(red: 0.17, green: 0.18, blue: 0.21, alpha: 1),
                                     dark: UIColor(red: 0.92, green: 0.91, blue: 0.88, alpha: 1))
-        case .pastel: Theme.dynamic(light: UIColor(red: 0.45, green: 0.42, blue: 0.80, alpha: 1),
-                                    dark: UIColor(red: 0.72, green: 0.69, blue: 1.0, alpha: 1))
+        // Slate blue from the illustrated sky and ink.
+        case .illustrated: Theme.dynamic(light: UIColor(red: 0.20, green: 0.36, blue: 0.62, alpha: 1),
+                                         dark: UIColor(red: 0.58, green: 0.74, blue: 0.96, alpha: 1))
         }
     }
 }
@@ -130,7 +131,7 @@ final class AppearanceSettings {
         switch accent {
         case .violet: ionColor.iconName
         case .sketch: "AppIcon-Sketch"
-        case .pastel: "AppIcon-Pastel"
+        case .illustrated: "AppIcon-Illustrated"
         }
     }
 
@@ -139,7 +140,7 @@ final class AppearanceSettings {
         let rgb: (Double, Double, Double) = switch accent {
         case .violet: ionColor.bright
         case .sketch: (0.92, 0.91, 0.88)
-        case .pastel: (0.72, 0.69, 1.0)
+        case .illustrated: (0.58, 0.74, 0.96)
         }
         ChargingLiveActivity.accentRGB = [rgb.0, rgb.1, rgb.2]
     }
@@ -153,7 +154,9 @@ final class AppearanceSettings {
     }
 
     private init() {
-        accent = AccentOption(rawValue: UserDefaults.standard.string(forKey: "accent") ?? "") ?? .violet
+        // "pastel" was the Illustrated theme's old name.
+        let savedAccent = UserDefaults.standard.string(forKey: "accent").map { $0 == "pastel" ? "illustrated" : $0 }
+        accent = AccentOption(rawValue: savedAccent ?? "") ?? .violet
         icon = AppIconStyle(rawValue: UserDefaults.standard.string(forKey: "appIcon") ?? "") ?? .theme
         ionColor = IonColor(rawValue: UserDefaults.standard.string(forKey: "ionColor") ?? "") ?? .standard
         CarView.artTheme = accent.artStyle
@@ -172,8 +175,8 @@ enum Theme {
     @MainActor static var accentRGB: (Double, Double, Double) { settings.ionColor.bright }
     static let warning = Color.orange
 
-    @MainActor static var isSketch: Bool { settings.accent == .sketch || settings.accent == .pastel }
-    @MainActor static var isPastel: Bool { settings.accent == .pastel }
+    @MainActor static var isSketch: Bool { settings.accent == .sketch || settings.accent == .illustrated }
+    @MainActor static var isIllustrated: Bool { settings.accent == .illustrated }
     /// A color that follows the system light/dark setting.
     static func dynamic(light: UIColor, dark: UIColor) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
@@ -194,21 +197,21 @@ enum Theme {
 
     @MainActor static var background: Color {
         switch settings.accent {
-        case .pastel: dynamic(light: rgb(0.985, 0.955, 0.94), dark: rgb(0.095, 0.085, 0.12))
+        case .illustrated: dynamic(light: rgb(0.95, 0.96, 0.975), dark: rgb(0.07, 0.08, 0.12))
         case .sketch: dynamic(light: rgb(0.965, 0.955, 0.93), dark: rgb(0.105, 0.11, 0.115))
         case .violet: dynamic(light: rgb(0.965, 0.96, 0.975), dark: rgb(0.035, 0.03, 0.045))
         }
     }
     @MainActor static var surface: Color {
         switch settings.accent {
-        case .pastel: dynamic(light: rgb(1, 0.99, 0.985), dark: rgb(0.15, 0.135, 0.18))
+        case .illustrated: dynamic(light: rgb(0.995, 0.997, 1), dark: rgb(0.12, 0.135, 0.18))
         case .sketch: dynamic(light: rgb(1, 0.995, 0.985), dark: rgb(0.15, 0.155, 0.16))
         case .violet: dynamic(light: .white, dark: rgb(0.085, 0.08, 0.1))
         }
     }
     @MainActor static var surfaceRaised: Color {
         switch settings.accent {
-        case .pastel: dynamic(light: rgb(0.95, 0.925, 0.93), dark: rgb(0.2, 0.18, 0.24))
+        case .illustrated: dynamic(light: rgb(0.92, 0.935, 0.955), dark: rgb(0.17, 0.19, 0.25))
         case .sketch: dynamic(light: rgb(0.93, 0.92, 0.895), dark: rgb(0.2, 0.205, 0.21))
         case .violet: dynamic(light: rgb(0.93, 0.925, 0.95), dark: rgb(0.12, 0.115, 0.145))
         }
